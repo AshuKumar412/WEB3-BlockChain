@@ -1,171 +1,104 @@
 # Skill 01: SHA-256 Hash Generator
 
-A standalone, zero-dependency web application that computes **SHA-256** cryptographic hashes entirely in the browser using a manual, from-scratch JavaScript implementation of the SHA-256 specification (FIPS 180-4).
-
----
+A standalone browser tool that computes **SHA-256** hashes from scratch in Vanilla JavaScript—no libraries, no external APIs, and no `crypto.subtle`.
 
 ## Overview
 
-This project implements the SHA-256 (Secure Hash Algorithm 256-bit) hashing algorithm directly in client-side JavaScript without relying on external libraries, backend APIs, or `crypto.subtle`. Users can enter arbitrary text (including ASCII, Unicode, symbols, and emojis), inspect live character and UTF-8 byte counts, generate a 64-character hexadecimal digest, and copy or clear the result.
-
----
+I built this to understand how SHA-256 actually works under the hood rather than treating it as a black box. You can type or paste any text (ASCII, Unicode, Hindi, symbols, or emojis), see the character and UTF-8 byte count update live, generate the 64-character hex digest, and copy or clear the output.
 
 ## Objective
 
-- Understand how a cryptographic hash function transforms arbitrary-length input into a fixed-length 256-bit digest.
-- Implement SHA-256 step-by-step—from UTF-8 encoding and bit padding to message scheduling and 64 compression rounds—using pure JavaScript.
-- Verify correctness against standard NIST/FIPS SHA-256 test vectors.
-
----
+- Implement the SHA-256 algorithm step-by-step in plain JavaScript.
+- Handle arbitrary UTF-8 text properly.
+- Verify the output against standard SHA-256 test vectors.
 
 ## What is SHA-256?
 
-**SHA-256** (Secure Hash Algorithm 256-bit) is a member of the SHA-2 family of cryptographic hash functions designed by the NSA and standardized by NIST (FIPS 180-4). It takes an input message of arbitrary length and produces a deterministic, fixed-size **256-bit (32-byte)** digest, commonly represented as **64 lowercase hexadecimal characters**.
+**SHA-256** (Secure Hash Algorithm 256-bit) takes any input and produces a fixed **256-bit (32-byte)** digest, usually shown as **64 lowercase hexadecimal characters**.
 
-Key properties of SHA-256:
-- **Deterministic:** The same input always produces the exact same hash.
-- **Pre-image resistant:** Computationally infeasible to recover the original input from its hash.
-- **Avalanche effect:** Changing a single bit or character in the input drastically changes the resulting hash.
-- **Collision resistant:** Computationally infeasible to find two distinct inputs that produce the same hash.
+- **Deterministic:** Same input always gives the same hash.
+- **One-way:** You can't reverse a hash back into the original input.
+- **Avalanche effect:** Changing a single character completely changes the output hash.
+- **Collision resistant:** Practically impossible to find two different inputs with the same hash.
 
-> **Important Note on Blockchain Algorithms:**
-> **SHA-256** and Ethereum's **Keccak-256** are **different cryptographic algorithms**. While both produce 256-bit (64-hex-character) digests, they use completely different internal structures (Merkle–Damgård construction in SHA-256 vs. sponge construction in Keccak-256) and produce different outputs for the same input. Bitcoin uses SHA-256 (specifically double SHA-256 for block headers and transaction IDs), whereas Ethereum uses Keccak-256. **This application implements SHA-256 only and does not generate Ethereum transaction hashes.**
-
----
+> **Note:** **SHA-256** and Ethereum's **Keccak-256** are different algorithms. Both output 256 bits (64 hex characters), but they work differently internally and produce different hashes for the same input. Bitcoin uses SHA-256, while Ethereum uses Keccak-256. **This app implements SHA-256 only—it does not generate Ethereum transaction hashes.**
 
 ## How SHA-256 Works
 
-The implementation in `index.html` follows the standard SHA-256 pipeline:
-
-### 1. Input Preprocessing & UTF-8 Encoding
-The input string is converted into a sequence of raw bytes using `new TextEncoder().encode(input)`. This ensures arbitrary Unicode characters—including multi-byte scripts (e.g., Hindi) and emojis—are consistently represented as UTF-8 byte arrays.
-
-### 2. Padding
-SHA-256 processes data in **512-bit (64-byte)** blocks. To ensure the message length is a multiple of 64 bytes:
-- A single `1` bit followed by seven `0` bits (`0x80` byte) is appended immediately after the message bytes.
-- Zero bytes (`0x00`) are added until the length is 8 bytes shy of a 64-byte boundary (`length ≡ 56 mod 64`).
-- The original message length in **bits** (calculated using `BigInt(bytes.length) * 8n`) is appended as a **64-bit big-endian integer** in the final 8 bytes.
-
-### 3. Message Scheduling
-For each 64-byte (512-bit) chunk:
-- The chunk is split into sixteen 32-bit big-endian words: `W[0]` through `W[15]`.
-- These are expanded into 64 words (`W[0]` through `W[63]`) using bitwise rotations, right shifts, and XOR operations (`small0` / $\sigma_0$ and `small1` / $\sigma_1$):
-  ```text
-  W[i] = small1(W[i-2]) + W[i-7] + small0(W[i-15]) + W[i-16]   (mod 2^32)
-  ```
-
-### 4. Compression Rounds
-Eight 32-bit working variables (`a, b, c, d, e, f, g, h`) are initialized from the current hash state `H[0..7]` (starting with the standard fractional-square-root constants `INITIAL`).
-Over **64 rounds**, each round combines:
-- Bitwise functions `ch` (Choose) and `maj` (Majority)
-- Sigma functions `big0` ($\Sigma_0$) and `big1` ($\Sigma_1$)
-- Round constant `K[i]` (first 32 bits of the fractional parts of the cube roots of the first 64 primes)
-- Message schedule word `W[i]`
-
-After all 64 rounds, `a..h` are added back to `H[0..7]` modulo $2^{32}$ (`>>> 0`).
-
-### 5. Final Hash Generation
-Once all 512-bit blocks have been processed, the eight 32-bit words in `H` are converted to 8-character zero-padded lowercase hexadecimal strings and concatenated to form the final **64-character** SHA-256 digest.
-
----
+1. **Input Preprocessing & UTF-8 Encoding:** Converts the input string into raw UTF-8 bytes using `new TextEncoder().encode(input)`.
+2. **Padding:** Appends a `0x80` byte, pads with `0x00` bytes until the length is 8 bytes short of a 64-byte (512-bit) block boundary, and appends the original bit length as a 64-bit big-endian integer (`BigInt`).
+3. **Message Scheduling:** Splits each 64-byte block into sixteen 32-bit big-endian words (`W[0..15]`) and expands them to 64 words (`W[0..63]`) using bitwise rotations and shifts (`small0`, `small1`).
+4. **Compression Rounds:** Runs 64 rounds over eight 32-bit working variables (`a..h`) using `ch`, `maj`, `big0`, `big1`, the round constants `K[i]`, and `W[i]`, then adds the result back into `H[0..7]` modulo 2³².
+5. **Final Hash Generation:** Formats the eight 32-bit words in `H` as 8-character zero-padded hex strings and joins them into the final 64-character digest.
 
 ## Features
 
-- **Pure, From-Scratch SHA-256:** Manual implementation in Vanilla JavaScript (`sha256(input)`), with no external libraries or APIs.
-- **Full UTF-8 Support:** Handles ASCII, empty input, long text, accented characters, Hindi/Devanagari script, symbols, and emojis via `TextEncoder`.
-- **Live Character & Byte Counter:** Displays both UTF-16 code unit count (`characters`) and UTF-8 `bytes` in real time as you type.
-- **Interactive Controls:**
-  - **Generate Hash:** Computes and displays the 64-character hex digest.
-  - **Clear:** Resets the input, counter, output placeholder, and status message.
-  - **Copy:** Copies the generated digest to the clipboard using `navigator.clipboard.writeText` with graceful fallback feedback.
-- **100% Local Execution:** All computation runs locally in the user's browser.
-- **Built-in Self-Tests:** Includes `console.assert` checks on page load for standard test vectors (`""`, `"abc"`, `"hello"`).
-
----
+- Pure JavaScript SHA-256 implementation (`sha256(input)` in `index.html`)
+- Full UTF-8 support (ASCII, Hindi, symbols, emojis)
+- Live character and UTF-8 byte counter
+- **Generate Hash**, **Clear**, and **Copy** buttons
+- Runs 100% locally in the browser
+- Built-in `console.assert` checks for `""`, `"abc"`, and `"hello"`
 
 ## Technologies Used
 
-- **HTML5** — Semantic structure (`header`, `main`, `footer`, form controls)
-- **CSS3** — Clean, responsive layout with monospace hash display
-- **Vanilla JavaScript (ES6+)** — `Uint32Array`, `Uint8Array`, `BigInt`, `TextEncoder`, Clipboard API
-
----
+- HTML5
+- CSS3
+- Vanilla JavaScript (`Uint32Array`, `Uint8Array`, `BigInt`, `TextEncoder`, Clipboard API)
 
 ## Project Structure
 
 ```text
 Skill-01-SHA256-Hash-Generator/
-├── index.html   # Complete standalone application (UI, styles, and SHA-256 logic)
-└── README.md    # Technical documentation and test vectors
+├── index.html   # UI, styles, and SHA-256 implementation
+└── README.md    # Documentation and test vectors
 ```
-
----
 
 ## How to Run Locally
 
-No installation, build step, or server is required:
+Open `index.html` directly in any modern browser (Chrome, Edge, Firefox). No server or build step is required.
 
-1. Navigate to `Skill-01-SHA256-Hash-Generator/`.
-2. Double-click `index.html` (or open it via **File → Open File...** in any modern web browser such as Chrome, Edge, or Firefox).
-3. Type or paste any text into the input box and click **Generate Hash**.
-
----
-
-## Example Input and Output
+## Example Input & Output
 
 - **Input:** `abc`
-- **Character / Byte Count:** `3 characters · 3 bytes`
-- **SHA-256 Output:**
-  ```text
-  ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
-  ```
+- **Counter:** `3 characters · 3 bytes`
+- **Output:** `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`
 
----
-
-## Test Cases & Standard Test Vectors
+## Test Cases
 
 ### Standard Test Vectors
 
-| Input | UTF-8 Bytes | Expected SHA-256 Digest (64 hex chars) |
-| :--- | :---: | :--- |
-| `""` (empty string) | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
-| `abc` | 3 | `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad` |
-| `hello` | 5 | `2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824` |
+| Input | Expected SHA-256 Output (64 hex chars) |
+| :--- | :--- |
+| `""` (empty string) | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+| `abc` | `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad` |
+| `hello` | `2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824` |
 
-### Additional Edge-Case Test Inputs
+### Additional Cases Tested
 
-| Category | Example Input | Purpose |
-| :--- | :--- | :--- |
-| Long text | Multi-block string (> 64 bytes) | Verifies multi-block padding and chaining across 512-bit chunks |
-| Hindi (UTF-8) | `नमस्ते दुनिया` | Verifies multi-byte UTF-8 encoding (`TextEncoder`) |
-| Symbols | `!@#$%^&*()_+-=[]{}|;:',.<>?/` | Verifies special ASCII symbol handling |
-| Emojis (4-byte UTF-8) | `🚀🔐⛓️` | Verifies 4-byte UTF-8 sequences and surrogate pairs |
-
----
+- **Empty input** and **normal text** (`abc`, `hello`)
+- **Long text** (multi-block messages > 64 bytes)
+- **Hindi characters** (`नमस्ते दुनिया`)
+- **Symbols** (`!@#$%^&*()_+-=[]{}|;:',.<>?/`)
+- **Emojis** (`🚀🔐⛓️`)
 
 ## Real-World Applications
 
-- **Data Integrity Verification:** Comparing a computed hash against a published checksum to confirm data has not been corrupted or altered in transit.
-- **File Integrity Checking:** Verifying downloaded software packages, ISO images, and release artifacts using `.sha256` checksums.
-- **Digital Signatures:** Serving as the hashing step before signing a digest with an asymmetric private key (e.g., ECDSA or RSA).
-- **Password-Storage Systems:** *Important:* **SHA-256 alone is NOT recommended for password storage.** Because SHA-256 is designed to be fast, attackers can brute-force unsalted or fast hashes using GPUs/ASICs. Production systems should use dedicated, memory-hard, salted password hashing algorithms such as **Argon2id**, **bcrypt**, or **scrypt**.
-- **Blockchain and Cryptographic Applications:** Used in Proof-of-Work mining (e.g., Bitcoin), Merkle trees, commitment schemes, and content-addressed identifiers.
-
----
+- **Data Integrity Verification:** Checking that a message or payload hasn't been altered.
+- **File Integrity Checking:** Verifying downloaded files against published `.sha256` checksums.
+- **Digital Signatures:** Hashing data before signing the digest with a private key.
+- **Password Storage:** *Note:* **SHA-256 alone should not be used for storing passwords.** Because it is fast, attackers can brute-force hashes quickly. Real systems use slow, salted, memory-hard algorithms like **Argon2**, **bcrypt**, or **scrypt**.
+- **Blockchain & Cryptography:** Used in Proof-of-Work mining (e.g., Bitcoin), Merkle trees, and content addressing.
 
 ## Limitations
 
-- **Text-only input:** Accepts text via `<textarea>` rather than binary file uploads.
-- **No HMAC / Salt / Keyed hashing:** Implements plain SHA-256 only.
-- **Not suitable for password hashing:** Fast general-purpose hashes lack work-factor/memory-hardness protections.
-- **Clipboard API context:** `navigator.clipboard.writeText()` may require a secure context (`https://` or `localhost`) in some browsers; when opened via `file://`, the app displays a fallback message if clipboard access is restricted.
-- **Algorithm scope:** Implements SHA-256 only (not SHA-512, SHA-3, or Ethereum's Keccak-256).
-
----
+- Text input only (no file upload hashing).
+- Plain SHA-256 only (no HMAC or salting).
+- Clipboard copy (`navigator.clipboard.writeText`) may show a manual-copy fallback message when opened over `file://` in some browsers.
 
 ## Learning Outcomes
 
-- Practical understanding of bitwise operations (`>>>`, `<<`, `&`, `^`, `~`) and 32-bit unsigned arithmetic (`>>> 0`) in JavaScript.
-- Deep understanding of FIPS 180-4 SHA-256 padding, message scheduling, and compression rounds.
-- Awareness of how UTF-8 byte length differs from JavaScript string `.length` for multi-byte characters and emojis.
-- Clear distinction between SHA-256 and Ethereum's Keccak-256 in Web3 ecosystems.
+- Hands-on experience with 32-bit bitwise math (`>>> 0`, rotations, masks) in JavaScript.
+- Understanding how SHA-256 padding, message scheduling, and compression rounds work.
+- Seeing the difference between JS string length (UTF-16 code units) and UTF-8 byte length.
+- Knowing the difference between SHA-256 and Ethereum's Keccak-256.
