@@ -1,0 +1,495 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHA-256 Hash Generator</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #ffffff;
+    color: #24292f;
+    min-height: 100vh;
+}
+
+header {
+    height: 60px;
+    padding: 0 8%;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.logo {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.logo span {
+    color: #2563eb;
+}
+
+main {
+    max-width: 720px;
+    margin: 85px auto;
+    padding: 0 20px;
+}
+
+h1 {
+    font-size: 30px;
+    letter-spacing: -0.8px;
+    margin-bottom: 10px;
+}
+
+.description {
+    color: #656d76;
+    font-size: 14px;
+    margin-bottom: 35px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+textarea {
+    width: 100%;
+    min-height: 155px;
+    resize: vertical;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+textarea:focus {
+    border-color: #0969da;
+    box-shadow: 0 0 0 2px #0969da20;
+}
+
+.counter {
+    color: #656d76;
+    font-size: 12px;
+    margin: 8px 0 18px;
+}
+
+button {
+    padding: 10px 17px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.generate {
+    background: #0969da;
+    border: 1px solid #0969da;
+    color: white;
+}
+
+.generate:hover {
+    background: #0756b9;
+}
+
+.secondary {
+    background: #f6f8fa;
+    border: 1px solid #d0d7de;
+    color: #24292f;
+}
+
+.secondary:hover {
+    background: #eaeef2;
+}
+
+.buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.output {
+    margin-top: 35px;
+}
+
+.output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.hash {
+    background: #f6f8fa;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    padding: 16px;
+    min-height: 60px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+    color: #24292f;
+}
+
+.hash.placeholder {
+    color: #8c959f;
+    font-family: inherit;
+}
+
+.info {
+    color: #656d76;
+    font-size: 12px;
+    margin-top: 9px;
+}
+
+.message {
+    font-size: 12px;
+    color: #1a7f37;
+    margin-top: 10px;
+    min-height: 18px;
+}
+
+footer {
+    text-align: center;
+    color: #8c959f;
+    font-size: 12px;
+    padding: 25px;
+    margin-top: 100px;
+    border-top: 1px solid #e5e7eb;
+}
+
+@media(max-width:600px) {
+    main {
+        margin-top: 55px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    header {
+        padding: 0 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">SHA<span>256</span> Generator</div>
+</header>
+
+<main>
+
+    <h1>SHA-256 Hash Generator</h1>
+
+    <p class="description">
+        Generate a SHA-256 cryptographic hash from any text input.
+    </p>
+
+    <label for="inputText">Enter your text</label>
+
+    <textarea
+        id="inputText"
+        placeholder="Type or paste your text here..."
+    ></textarea>
+
+    <div class="counter" id="counter">
+        0 characters · 0 bytes
+    </div>
+
+    <div class="buttons">
+        <button class="generate" id="generateBtn">
+            Generate Hash
+        </button>
+
+        <button class="secondary" id="clearBtn">
+            Clear
+        </button>
+    </div>
+
+    <div class="output">
+
+        <div class="output-header">
+            <label>SHA-256 Output</label>
+
+            <button class="secondary" id="copyBtn">
+                Copy
+            </button>
+        </div>
+
+        <div class="hash placeholder" id="hashOutput">
+            Your generated hash will appear here.
+        </div>
+
+        <div class="info">
+            SHA-256 · 256 bits · 64 hexadecimal characters
+        </div>
+
+        <div class="message" id="message"></div>
+
+    </div>
+
+</main>
+
+<footer>
+    SHA-256 Hash Generator · All processing happens locally
+</footer>
+
+<script>
+
+// SHA-256 CONSTANTS
+
+const K = new Uint32Array([
+0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,
+0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,
+0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,
+0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,
+0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,
+0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,
+0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,
+0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,
+0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+
+const INITIAL = [
+0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+];
+
+// SHA-256 FUNCTIONS
+
+function rotr(x,n) {
+    return (x >>> n) | (x << (32-n));
+}
+
+function ch(x,y,z) {
+    return (x & y) ^ (~x & z);
+}
+
+function maj(x,y,z) {
+    return (x & y) ^ (x & z) ^ (y & z);
+}
+
+function big0(x) {
+    return rotr(x,2) ^ rotr(x,13) ^ rotr(x,22);
+}
+
+function big1(x) {
+    return rotr(x,6) ^ rotr(x,11) ^ rotr(x,25);
+}
+
+function small0(x) {
+    return rotr(x,7) ^ rotr(x,18) ^ (x >>> 3);
+}
+
+function small1(x) {
+    return rotr(x,17) ^ rotr(x,19) ^ (x >>> 10);
+}
+
+// MANUAL SHA-256 ALGORITHM
+
+function sha256(input) {
+
+    const bytes = new TextEncoder().encode(input);
+
+    const bitLength = BigInt(bytes.length) * 8n;
+
+    const paddedLength =
+        Math.ceil((bytes.length + 9) / 64) * 64;
+
+    const data = new Uint8Array(paddedLength);
+
+    data.set(bytes);
+    data[bytes.length] = 0x80;
+
+    for (let i = 0; i < 8; i++) {
+        data[paddedLength - 1 - i] =
+            Number((bitLength >> BigInt(i * 8)) & 255n);
+    }
+
+    const H = new Uint32Array(INITIAL);
+
+    for (let offset = 0; offset < paddedLength; offset += 64) {
+
+        const W = new Uint32Array(64);
+
+        for (let i = 0; i < 16; i++) {
+
+            const j = offset + i * 4;
+
+            W[i] = (
+                (data[j] << 24) |
+                (data[j+1] << 16) |
+                (data[j+2] << 8) |
+                data[j+3]
+            ) >>> 0;
+        }
+
+        for (let i = 16; i < 64; i++) {
+            W[i] = (
+                small1(W[i-2]) +
+                W[i-7] +
+                small0(W[i-15]) +
+                W[i-16]
+            ) >>> 0;
+        }
+
+        let [a,b,c,d,e,f,g,h] = H;
+
+        for (let i = 0; i < 64; i++) {
+
+            const t1 = (
+                h + big1(e) + ch(e,f,g) + K[i] + W[i]
+            ) >>> 0;
+
+            const t2 = (
+                big0(a) + maj(a,b,c)
+            ) >>> 0;
+
+            h = g;
+            g = f;
+            f = e;
+            e = (d + t1) >>> 0;
+            d = c;
+            c = b;
+            b = a;
+            a = (t1 + t2) >>> 0;
+        }
+
+        H[0] = (H[0] + a) >>> 0;
+        H[1] = (H[1] + b) >>> 0;
+        H[2] = (H[2] + c) >>> 0;
+        H[3] = (H[3] + d) >>> 0;
+        H[4] = (H[4] + e) >>> 0;
+        H[5] = (H[5] + f) >>> 0;
+        H[6] = (H[6] + g) >>> 0;
+        H[7] = (H[7] + h) >>> 0;
+    }
+
+    return Array.from(H, x =>
+        x.toString(16).padStart(8, '0')
+    ).join('');
+}
+
+// INPUT COUNTER
+
+const inputText = document.getElementById('inputText');
+
+inputText.addEventListener('input', () => {
+
+    const bytes = new TextEncoder()
+        .encode(inputText.value).length;
+
+    document.getElementById('counter').textContent =
+        `${inputText.value.length} characters · ${bytes} bytes`;
+
+});
+
+// GENERATE HASH
+
+let currentHash = '';
+
+document.getElementById('generateBtn')
+.addEventListener('click', () => {
+
+    currentHash = sha256(inputText.value);
+
+    const output = document.getElementById('hashOutput');
+
+    output.textContent = currentHash;
+    output.classList.remove('placeholder');
+
+    document.getElementById('message').textContent =
+        'Hash generated successfully.';
+});
+
+// CLEAR INPUT
+
+document.getElementById('clearBtn')
+.addEventListener('click', () => {
+
+    inputText.value = '';
+    currentHash = '';
+
+    document.getElementById('hashOutput').textContent =
+        'Your generated hash will appear here.';
+
+    document.getElementById('hashOutput')
+        .classList.add('placeholder');
+
+    document.getElementById('counter').textContent =
+        '0 characters · 0 bytes';
+
+    document.getElementById('message').textContent = '';
+});
+
+// COPY HASH
+
+document.getElementById('copyBtn')
+.addEventListener('click', async () => {
+
+    if (!currentHash) {
+        document.getElementById('message').textContent =
+            'Generate a hash first.';
+        return;
+    }
+
+    try {
+
+        await navigator.clipboard.writeText(currentHash);
+
+        document.getElementById('message').textContent =
+            'Hash copied successfully.';
+
+    } catch (error) {
+
+        document.getElementById('message').textContent =
+            'Clipboard unavailable. Copy the hash manually.';
+    }
+});
+
+// STANDARD SHA-256 TESTS
+
+console.assert(
+    sha256('abc') ===
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    'SHA-256 test failed'
+);
+
+console.assert(
+    sha256('') ===
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    'Empty input test failed'
+);
+
+console.assert(
+    sha256('hello') ===
+    '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+    'Hello test failed'
+);
+
+</script>
+
+</body>
+</html>
