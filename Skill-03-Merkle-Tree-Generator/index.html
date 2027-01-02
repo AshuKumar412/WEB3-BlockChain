@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merkle Tree Generator &amp; Visualizer</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    min-height: 100vh;
+}
+
+header {
+    height: 60px;
+    padding: 0 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.logo {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.logo span {
+    color: #4f46e5;
+}
+
+.badge-header {
+    font-size: 12px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 4px 12px;
+}
+
+main {
+    max-width: 960px;
+    margin: 40px auto 70px;
+    padding: 0 20px;
+}
+
+h1 {
+    font-size: 28px;
+    letter-spacing: -0.5px;
+    color: #0f172a;
+    margin-bottom: 8px;
+}
+
+.description {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 26px;
+    line-height: 1.5;
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.panel-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tx-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.tx-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.tx-index {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    width: 24px;
+    text-align: right;
+    flex-shrink: 0;
+    font-family: Consolas, monospace;
+}
+
+.tx-input {
+    flex: 1;
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #1e293b;
+    background: #ffffff;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.tx-input:focus {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.icon-btn {
+    padding: 7px 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.icon-btn:hover {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+button {
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.generate {
+    background: #4f46e5;
+    border: 1px solid #4f46e5;
+    color: #ffffff;
+}
+
+.generate:hover {
+    background: #4338ca;
+}
+
+.secondary {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+}
+
+.secondary:hover {
+    background: #f1f5f9;
+}
+
+.message {
+    font-size: 12px;
+    color: #059669;
+    margin-top: 10px;
+    min-height: 18px;
+}
+
+.message.error {
+    color: #dc2626;
+}
+
+.root-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.root-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 10px;
+}
+
+.root-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.root-hash {
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    color: #4f46e5;
+    word-break: break-all;
+    line-height: 1.5;
+}
+
+.stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 14px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.dot-root { background: #4f46e5; }
+.dot-selected { background: #0284c7; }
+.dot-sibling { background: #d97706; }
+.dot-path { background: #059669; }
+.dot-dup { background: #7c3aed; }
+
+.tree-viewport {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fcfdff;
+    overflow-x: auto;
+    padding: 24px 16px;
+    min-height: 260px;
+}
+
+.tree-canvas {
+    position: relative;
+    margin: 0 auto;
+}
+
+.tree-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+.tree-node {
+    position: absolute;
+    width: 148px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    user-select: none;
+}
+
+.tree-node:hover {
+    border-color: #6366f1;
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.1);
+}
+
+.tree-node.is-root {
+    border-color: #4f46e5;
+    background: #eef2ff;
+}
+
+.tree-node.is-selected {
+    border-color: #0284c7;
+    background: #f0f9ff;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+}
+
+.tree-node.is-sibling {
+    border-color: #d97706;
+    background: #fffbeb;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.18);
+}
+
+.tree-node.is-path {
+    border-color: #059669;
+    background: #ecfdf5;
+    box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.18);
+}
+
+.node-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+}
+
+.node-tag {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #475569;
+    letter-spacing: 0.3px;
+}
+
+.node-dup {
+    font-size: 9px;
+    font-weight: 700;
+    color: #6d28d9;
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-radius: 4px;
+    padding: 0 4px;
+}
+
+.node-hash {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.node-tx {
+    margin-top: 3px;
+    font-size: 10px;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.inspector {
+    margin-top: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px;
+    background: #f8fafc;
+}
+
+.inspector-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.inspector-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.verify-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #d1fae5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.verify-badge.invalid {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.proof-detail {
+    font-size: 12px;
+    color: #475569;
+    margin-bottom: 10px;
+    line-height: 1.6;
+}
+
+.proof-detail code {
+    font-family: Consolas, monospace;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #0f172a;
+    word-break: break-all;
+}
+
+.proof-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.proof-step {
+    font-size: 12px;
+    font-family: Consolas, monospace;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: #334155;
+    word-break: break-all;
+}
+
+.empty-state {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 13px;
+    padding: 80px 20px;
+}
+
+footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    padding: 24px;
+    margin-top: 50px;
+    border-top: 1px solid #e2e8f0;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Merkle<span>Tree</span> Visualizer</div>
+    <div class="badge-header">Skill 03 · SHA-256</div>
+</header>
+
+<main>
+    <h1>Merkle Tree for Transactions</h1>
+    <p class="description">
+        Add transactions below to build a SHA-256 Merkle Tree, inspect the Merkle Root, and click any leaf node to visualize its Merkle inclusion proof.
+    </p>
+
+    <div class="stack">
+        <section class="panel">
+            <div class="panel-title">
+                <span>Transactions</span>
+                <button class="secondary" id="addTxBtn" type="button">+ Add Tx</button>
+            </div>
+
+            <div class="tx-list" id="txList"></div>
+
+            <div class="buttons">
+                <button class="generate" id="buildBtn" type="button">Generate Tree</button>
+                <button class="secondary" id="sampleOddBtn" type="button">5-Tx Sample (Odd)</button>
+                <button class="secondary" id="clearBtn" type="button">Clear</button>
+            </div>
+
+            <div class="message" id="message"></div>
+        </section>
+
+        <section class="panel">
+            <div class="root-card">
+                <div class="root-header">
+                    <span class="root-label">Merkle Root (SHA-256)</span>
+                    <button class="secondary" id="copyRootBtn" type="button">Copy Root</button>
+                </div>
+                <div class="root-hash" id="merkleRoot">—</div>
+                <div class="stats" id="treeStats">
+                    <span>Transactions: 0</span>
+                    <span>Levels: 0</span>
+                </div>
+            </div>
+
+            <div class="legend">
+                <span class="legend-item"><span class="dot dot-root"></span> Root</span>
+                <span class="legend-item"><span class="dot dot-selected"></span> Selected Leaf</span>
+                <span class="legend-item"><span class="dot dot-sibling"></span> Proof Sibling</span>
+                <span class="legend-item"><span class="dot dot-path"></span> Computed Path</span>
+                <span class="legend-item"><span class="dot dot-dup"></span> Duplicated (Odd Level)</span>
+            </div>
+
+            <div class="tree-viewport" id="treeViewport">
+                <div class="empty-state">Add at least one transaction and click Generate Tree.</div>
+            </div>
+
+            <div class="inspector" id="inspector" style="display: none;">
+                <div class="inspector-header">
+                    <span class="inspector-title" id="inspectorTitle">Node &amp; Merkle Proof Inspector</span>
+                    <span class="verify-badge" id="verifyBadge">Proof Valid</span>
+                </div>
+                <div class="proof-detail" id="proofDetail"></div>
+                <div class="proof-steps" id="proofSteps"></div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer>
+    Merkle Tree Generator &amp; Visualizer · Pure JavaScript SHA-256 · All processing happens locally
+</footer>
+
+<script>
+// SHA-256 IMPLEMENTATION (FIPS 180-4)
+
+const K = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,
+    0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,
+    0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,
+    0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,
+    0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,
+    0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,
+    0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,
+    0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,
+    0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+
+const INITIAL = [
+    0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+    0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+];
+
+function rotr(x, n) {
+    return (x >>> n) | (x << (32 - n));
+}
+
+function ch(x, y, z) {
+    return (x & y) ^ (~x & z);
+}
+
+function maj(x, y, z) {
+    return (x & y) ^ (x & z) ^ (y & z);
+}
+
+function big0(x) {
+    return rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22);
+}
+
+function big1(x) {
+    return rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25);
+}
+
+function small0(x) {
+    return rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
+}
+
+function small1(x) {
+    return rotr(x, 17) ^ rotr(x, 19) ^ (x >>> 10);
+}
+
+function sha256(input) {
+    const bytes = new TextEncoder().encode(input);
+    const bitLength = BigInt(bytes.length) * 8n;
+    const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
+    const data = new Uint8Array(paddedLength);
+
+    data.set(bytes);
+    data[bytes.length] = 0x80;
+
+    for (let i = 0; i < 8; i++) {
+        data[paddedLength - 1 - i] = Number((bitLength >> BigInt(i * 8)) & 255n);
+    }
+
+    const H = new Uint32Array(INITIAL);
+
+    for (let offset = 0; offset < paddedLength; offset += 64) {
+        const W = new Uint32Array(64);
+
+        for (let i = 0; i < 16; i++) {
+            const j = offset + i * 4;
+            W[i] = (
+                (data[j] << 24) |
+                (data[j + 1] << 16) |
+                (data[j + 2] << 8) |
+                data[j + 3]
+            ) >>> 0;
+        }
+
+        for (let i = 16; i < 64; i++) {
+            W[i] = (small1(W[i - 2]) + W[i - 7] + small0(W[i - 15]) + W[i - 16]) >>> 0;
+        }
+
+        let [a, b, c, d, e, f, g, h] = H;
+
+        for (let i = 0; i < 64; i++) {
+            const t1 = (h + big1(e) + ch(e, f, g) + K[i] + W[i]) >>> 0;
+            const t2 = (big0(a) + maj(a, b, c)) >>> 0;
+
+            h = g;
+            g = f;
+            f = e;
+            e = (d + t1) >>> 0;
+            d = c;
+            c = b;
+            b = a;
+            a = (t1 + t2) >>> 0;
+        }
+
+        H[0] = (H[0] + a) >>> 0;
+        H[1] = (H[1] + b) >>> 0;
+        H[2] = (H[2] + c) >>> 0;
+        H[3] = (H[3] + d) >>> 0;
+        H[4] = (H[4] + e) >>> 0;
+        H[5] = (H[5] + f) >>> 0;
+        H[6] = (H[6] + g) >>> 0;
+        H[7] = (H[7] + h) >>> 0;
+    }
+
+    return Array.from(H, x => x.toString(16).padStart(8, '0')).join('');
+}
+
+// MERKLE TREE GENERATION & PROOF LOGIC
+
+function buildMerkleTree(transactions) {
+    if (!Array.isArray(transactions) || transactions.length === 0) {
+        return null;
+    }
+
+    const levels = [];
+
+    // Level 0: Leaf nodes
+    let currentLevel = transactions.map((tx, idx) => ({
+        id: `L0-${idx}`,
+        level: 0,
+        index: idx,
+        hash: sha256(tx),
+        tx,
+        isLeaf: true,
+        isDuplicate: false,
+        leftChildIndex: null,
+        rightChildIndex: null
+    }));
+
+    levels.push(currentLevel);
+
+    let levelNum = 1;
+    while (currentLevel.length > 1) {
+        // Duplicate last node if odd number of nodes at this level
+        if (currentLevel.length % 2 !== 0) {
+            const last = currentLevel[currentLevel.length - 1];
+            currentLevel.push({
+                id: `L${levelNum - 1}-${currentLevel.length}-dup`,
+                level: levelNum - 1,
+                index: currentLevel.length,
+                hash: last.hash,
+                tx: last.tx,
+                isLeaf: last.isLeaf,
+                isDuplicate: true,
+                leftChildIndex: last.leftChildIndex,
+                rightChildIndex: last.rightChildIndex
+            });
+        }
+
+        const nextLevel = [];
+        for (let i = 0; i < currentLevel.length; i += 2) {
+            const left = currentLevel[i];
+            const right = currentLevel[i + 1];
+            nextLevel.push({
+                id: `L${levelNum}-${nextLevel.length}`,
+                level: levelNum,
+                index: nextLevel.length,
+                hash: sha256(left.hash + right.hash),
+                tx: null,
+                isLeaf: false,
+                isDuplicate: false,
+                leftChildIndex: i,
+                rightChildIndex: i + 1
+            });
+        }
+
+        levels.push(nextLevel);
+        currentLevel = nextLevel;
+        levelNum++;
+    }
+
+    return {
+        root: currentLevel[0].hash,
+        levels,
+        leafCount: transactions.length
+    };
+}
+
+function getMerkleProof(tree, leafIndex) {
+    if (!tree || leafIndex < 0 || leafIndex >= tree.leafCount) {
+        return [];
+    }
+
+    const proof = [];
+    let idx = leafIndex;
+
+    for (let lvl = 0; lvl < tree.levels.length - 1; lvl++) {
+        const levelNodes = tree.levels[lvl];
+        const isRightNode = idx % 2 === 1;
+        const siblingIndex = isRightNode ? idx - 1 : idx + 1;
+        const sibling = levelNodes[siblingIndex];
+
+        proof.push({
+            level: lvl,
+            position: isRightNode ? 'left' : 'right',
+            siblingIndex,
+            hash: sibling.hash,
+            targetIndex: idx
+        });
+
+        idx = Math.floor(idx / 2);
+    }
+
+    return proof;
+}
+
+function verifyMerkleProof(tx, proof, expectedRoot) {
+    let computed = sha256(tx);
+    const steps = [{ label: 'Leaf Hash', hash: computed }];
+
+    for (const step of proof) {
+        if (step.position === 'left') {
+            computed = sha256(step.hash + computed);
+        } else {
+            computed = sha256(computed + step.hash);
+        }
+        steps.push({
+            label: `Level ${step.level + 1} (${step.position === 'left' ? 'sibling + current' : 'current + sibling'})`,
+            hash: computed
+        });
+    }
+
+    return {
+        valid: computed === expectedRoot,
+        computedRoot: computed,
+        steps
+    };
+}
+
+// UI STATE & RENDERING
+
+const DEFAULT_TXS = [
+    'Alice -> Bob: 2.5 BTC',
+    'Bob -> Charlie: 1.0 BTC',
+    'Charlie -> Dave: 0.5 BTC',
+    'Dave -> Eve: 0.25 BTC'
+];
+
+const ODD_SAMPLE_TXS = [
+    'Tx1: Alice -> Bob (3.0 BTC)',
+    'Tx2: Bob -> Carol (1.5 BTC)',
+    'Tx3: Carol -> Dave (0.8 BTC)',
+    'Tx4: Dave -> Eve (0.4 BTC)',
+    'Tx5: Eve -> Frank (0.2 BTC)'
+];
+
+let transactions = [...DEFAULT_TXS];
+let currentTree = null;
+let selectedLeafIndex = 0;
+
+const txListEl = document.getElementById('txList');
+const messageEl = document.getElementById('message');
+const merkleRootEl = document.getElementById('merkleRoot');
+const treeStatsEl = document.getElementById('treeStats');
+const treeViewportEl = document.getElementById('treeViewport');
+const inspectorEl = document.getElementById('inspector');
+const inspectorTitleEl = document.getElementById('inspectorTitle');
+const verifyBadgeEl = document.getElementById('verifyBadge');
+const proofDetailEl = document.getElementById('proofDetail');
+const proofStepsEl = document.getElementById('proofSteps');
+
+function showMessage(text, isError = false) {
+    messageEl.textContent = text;
+    messageEl.classList.toggle('error', isError);
+}
+
+function shortHash(hash) {
+    return `${hash.slice(0, 8)}...${hash.slice(-6)}`;
+}
+
+function renderTxInputs() {
+    txListEl.innerHTML = '';
+    transactions.forEach((tx, idx) => {
+        const row = document.createElement('div');
+        row.className = 'tx-row';
+
+        const num = document.createElement('span');
+        num.className = 'tx-index';
+        num.textContent = `#${idx + 1}`;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'tx-input';
+        input.value = tx;
+        input.placeholder = `Transaction ${idx + 1}`;
+        input.addEventListener('input', (e) => {
+            transactions[idx] = e.target.value;
+        });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'icon-btn';
+        removeBtn.textContent = '×';
+        removeBtn.title = 'Remove transaction';
+        removeBtn.addEventListener('click', () => {
+            transactions.splice(idx, 1);
+            renderTxInputs();
+        });
+
+        row.append(num, input, removeBtn);
+        txListEl.appendChild(row);
+    });
+}
+
+function renderTreeVisualization() {
+    if (!currentTree) {
+        merkleRootEl.textContent = '—';
+        treeStatsEl.innerHTML = '<span>Transactions: 0</span><span>Levels: 0</span>';
+        treeViewportEl.innerHTML = '<div class="empty-state">Add at least one transaction and click Generate Tree.</div>';
+        inspectorEl.style.display = 'none';
+        return;
+    }
+
+    merkleRootEl.textContent = currentTree.root;
+    treeStatsEl.innerHTML = `
+        <span>Transactions: ${currentTree.leafCount}</span>
+        <span>Tree Levels: ${currentTree.levels.length}</span>
+    `;
+
+    const nodeW = 148;
+    const nodeH = 62;
+    const gapX = 18;
+    const gapY = 44;
+
+    const totalLevels = currentTree.levels.length;
+    const maxCols = currentTree.levels[0].length;
+    const canvasW = Math.max(maxCols * (nodeW + gapX) - gapX + 20, 320);
+    const canvasH = totalLevels * (nodeH + gapY) - gapY + 16;
+
+    const canvas = document.createElement('div');
+    canvas.className = 'tree-canvas';
+    canvas.style.width = `${canvasW}px`;
+    canvas.style.height = `${canvasH}px`;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'tree-svg');
+    svg.setAttribute('width', String(canvasW));
+    svg.setAttribute('height', String(canvasH));
+    canvas.appendChild(svg);
+
+    // Compute positions top-down (root at top, leaves at bottom)
+    const positions = new Map();
+    for (let lvl = 0; lvl < totalLevels; lvl++) {
+        const nodes = currentTree.levels[lvl];
+        const rowFromTop = totalLevels - 1 - lvl;
+        const y = 8 + rowFromTop * (nodeH + gapY);
+        const slotW = canvasW / nodes.length;
+
+        nodes.forEach((node, idx) => {
+            const x = slotW * idx + (slotW - nodeW) / 2;
+            positions.set(`${lvl}-${idx}`, { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2 });
+        });
+    }
+
+    // Proof highlighting sets
+    const proof = selectedLeafIndex !== null ? getMerkleProof(currentTree, selectedLeafIndex) : [];
+    const siblingKeys = new Set(proof.map(p => `${p.level}-${p.siblingIndex}`));
+    const pathKeys = new Set();
+    if (selectedLeafIndex !== null) {
+        let idx = selectedLeafIndex;
+        for (let lvl = 0; lvl < totalLevels; lvl++) {
+            pathKeys.add(`${lvl}-${idx}`);
+            idx = Math.floor(idx / 2);
+        }
+    }
+
+    // Draw SVG edges from parent to children
+    for (let lvl = 1; lvl < totalLevels; lvl++) {
+        const nodes = currentTree.levels[lvl];
+        nodes.forEach((node, idx) => {
+            const pPos = positions.get(`${lvl}-${idx}`);
+            const leftPos = positions.get(`${lvl - 1}-${node.leftChildIndex}`);
+            const rightPos = positions.get(`${lvl - 1}-${node.rightChildIndex}`);
+
+            [
+                { pos: leftPos, key: `${lvl - 1}-${node.leftChildIndex}` },
+                { pos: rightPos, key: `${lvl - 1}-${node.rightChildIndex}` }
+            ].forEach(({ pos, key }) => {
+                if (!pos) return;
+                const line = document.createElementNS(svgNS, 'line');
+                line.setAttribute('x1', String(pPos.cx));
+                line.setAttribute('y1', String(pPos.y + nodeH));
+                line.setAttribute('x2', String(pos.cx));
+                line.setAttribute('y2', String(pos.y));
+
+                const onPath = pathKeys.has(key) && pathKeys.has(`${lvl}-${idx}`);
+                const isSiblingEdge = siblingKeys.has(key) && pathKeys.has(`${lvl}-${idx}`);
+                line.setAttribute('stroke', onPath ? '#059669' : isSiblingEdge ? '#d97706' : '#cbd5e1');
+                line.setAttribute('stroke-width', onPath || isSiblingEdge ? '2.2' : '1.5');
+                svg.appendChild(line);
+            });
+        });
+    }
+
+    // Draw node cards
+    for (let lvl = 0; lvl < totalLevels; lvl++) {
+        const nodes = currentTree.levels[lvl];
+        nodes.forEach((node, idx) => {
+            const key = `${lvl}-${idx}`;
+            const pos = positions.get(key);
+            const card = document.createElement('div');
+            card.className = 'tree-node';
+            card.style.left = `${pos.x}px`;
+            card.style.top = `${pos.y}px`;
+            card.title = `Full Hash:\n${node.hash}${node.tx ? `\n\nTransaction:\n${node.tx}` : ''}`;
+
+            if (lvl === totalLevels - 1) {
+                card.classList.add('is-root');
+            }
+            if (lvl === 0 && idx === selectedLeafIndex && !node.isDuplicate) {
+                card.classList.add('is-selected');
+            } else if (siblingKeys.has(key)) {
+                card.classList.add('is-sibling');
+            } else if (pathKeys.has(key)) {
+                card.classList.add('is-path');
+            }
+
+            const top = document.createElement('div');
+            top.className = 'node-top';
+
+            const tag = document.createElement('span');
+            tag.className = 'node-tag';
+            if (lvl === totalLevels - 1) {
+                tag.textContent = 'ROOT';
+            } else if (lvl === 0) {
+                tag.textContent = `LEAF #${idx + 1}`;
+            } else {
+                tag.textContent = `L${lvl} · #${idx + 1}`;
+            }
+            top.appendChild(tag);
+
+            if (node.isDuplicate) {
+                const dup = document.createElement('span');
+                dup.className = 'node-dup';
+                dup.textContent = 'DUP';
+                top.appendChild(dup);
+            }
+
+            const hashEl = document.createElement('div');
+            hashEl.className = 'node-hash';
+            hashEl.textContent = shortHash(node.hash);
+
+            card.append(top, hashEl);
+
+            if (node.tx !== null) {
+                const txEl = document.createElement('div');
+                txEl.className = 'node-tx';
+                txEl.textContent = node.tx;
+                card.appendChild(txEl);
+            }
+
+            card.addEventListener('click', () => {
+                if (lvl === 0 && !node.isDuplicate) {
+                    selectedLeafIndex = idx;
+                    renderTreeVisualization();
+                } else {
+                    renderNodeInspector(node);
+                }
+            });
+
+            canvas.appendChild(card);
+        });
+    }
+
+    treeViewportEl.innerHTML = '';
+    treeViewportEl.appendChild(canvas);
+
+    if (selectedLeafIndex !== null && selectedLeafIndex < currentTree.leafCount) {
+        renderLeafProofInspector(selectedLeafIndex);
+    }
+}
+
+function renderLeafProofInspector(leafIndex) {
+    const leaf = currentTree.levels[0][leafIndex];
+    const proof = getMerkleProof(currentTree, leafIndex);
+    const verification = verifyMerkleProof(leaf.tx, proof, currentTree.root);
+
+    inspectorEl.style.display = 'block';
+    inspectorTitleEl.textContent = `Merkle Proof for Leaf #${leafIndex + 1}`;
+    verifyBadgeEl.textContent = verification.valid ? 'Proof Valid' : 'Proof Invalid';
+    verifyBadgeEl.classList.toggle('invalid', !verification.valid);
+
+    proofDetailEl.innerHTML = `
+        <strong>Transaction:</strong> <code>${escapeHtml(leaf.tx)}</code><br>
+        <strong>Leaf Hash:</strong> <code>${leaf.hash}</code>
+    `;
+
+    proofStepsEl.innerHTML = '';
+    if (proof.length === 0) {
+        const single = document.createElement('div');
+        single.className = 'proof-step';
+        single.textContent = 'Single transaction tree: Leaf hash equals Merkle Root.';
+        proofStepsEl.appendChild(single);
+        return;
+    }
+
+    proof.forEach((step, i) => {
+        const div = document.createElement('div');
+        div.className = 'proof-step';
+        div.textContent = `Step ${i + 1}: Combine with ${step.position.toUpperCase()} sibling ${step.hash} -> ${verification.steps[i + 1].hash}`;
+        proofStepsEl.appendChild(div);
+    });
+}
+
+function renderNodeInspector(node) {
+    inspectorEl.style.display = 'block';
+    inspectorTitleEl.textContent = node.level === currentTree.levels.length - 1
+        ? 'Merkle Root Node'
+        : `Internal Node (Level ${node.level}, #${node.index + 1})`;
+    verifyBadgeEl.textContent = 'SHA-256 Node';
+    verifyBadgeEl.classList.remove('invalid');
+
+    proofDetailEl.innerHTML = `<strong>Hash:</strong> <code>${node.hash}</code>`;
+    proofStepsEl.innerHTML = '';
+
+    if (node.leftChildIndex !== null) {
+        const left = currentTree.levels[node.level - 1][node.leftChildIndex];
+        const right = currentTree.levels[node.level - 1][node.rightChildIndex];
+        const div = document.createElement('div');
+        div.className = 'proof-step';
+        div.textContent = `Computed from SHA-256(${left.hash} + ${right.hash})`;
+        proofStepsEl.appendChild(div);
+    }
+}
+
+function escapeHtml(str) {
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function generateTreeFromUI() {
+    const cleanTxs = transactions.map(t => t.trim()).filter(Boolean);
+    if (cleanTxs.length === 0) {
+        currentTree = null;
+        selectedLeafIndex = null;
+        renderTreeVisualization();
+        showMessage('Please enter at least one non-empty transaction.', true);
+        return;
+    }
+
+    transactions = cleanTxs;
+    renderTxInputs();
+    currentTree = buildMerkleTree(cleanTxs);
+    selectedLeafIndex = 0;
+    renderTreeVisualization();
+    showMessage(`Merkle tree generated for ${cleanTxs.length} transaction(s).`);
+}
+
+// EVENT LISTENERS
+
+document.getElementById('addTxBtn').addEventListener('click', () => {
+    transactions.push(`Tx${transactions.length + 1}: New transaction`);
+    renderTxInputs();
+});
+
+document.getElementById('buildBtn').addEventListener('click', generateTreeFromUI);
+
+document.getElementById('sampleOddBtn').addEventListener('click', () => {
+    transactions = [...ODD_SAMPLE_TXS];
+    renderTxInputs();
+    generateTreeFromUI();
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+    transactions = [''];
+    currentTree = null;
+    selectedLeafIndex = null;
+    renderTxInputs();
+    renderTreeVisualization();
+    showMessage('');
+});
+
+document.getElementById('copyRootBtn').addEventListener('click', async () => {
+    if (!currentTree) {
+        showMessage('Generate a Merkle tree first.', true);
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(currentTree.root);
+        showMessage('Merkle root copied to clipboard.');
+    } catch {
+        showMessage('Clipboard unavailable. Copy the root hash manually.', true);
+    }
+});
+
+// Initialize on page load
+renderTxInputs();
+generateTreeFromUI();
+</script>
+
+</body>
+</html>

@@ -14,8 +14,8 @@ Instead of jumping straight into frameworks, each folder here focuses on one pra
 
 ## Technologies & Concepts Covered
 
-- **Web:** HTML5, CSS3, Vanilla JavaScript (`Uint32Array`, `Uint8Array`, `BigInt`, `TextEncoder`)
-- **Cryptography:** SHA-256 hashing, UTF-8 byte encoding, bitwise operations, standard test vectors
+- **Web:** HTML5, CSS3, SVG, Vanilla JavaScript (`Uint32Array`, `Uint8Array`, `BigInt`, `TextEncoder`)
+- **Cryptography & Blockchain:** SHA-256 hashing, UTF-8 byte encoding, block validation & hash linking, Merkle Trees, Merkle inclusion proofs, standard test vectors
 
 *(I'll update this list as I add new skills.)*
 
@@ -27,7 +27,15 @@ WEB3-BlockChain/
 ├── README.md
 ├── .gitignore
 │
-└── Skill-01-SHA256-Hash-Generator/
+├── Skill-01-SHA256-Hash-Generator/
+│   ├── index.html
+│   └── README.md
+│
+├── Skill-02-Block-Validation/
+│   ├── index.html
+│   └── README.md
+│
+└── Skill-03-Merkle-Tree-Generator/
     ├── index.html
     └── README.md
 ```
@@ -52,8 +60,8 @@ WEB3-BlockChain/
 | # | Skill | Status | Folder |
 | :-: | :--- | :--- | :--- |
 | 01 | SHA-256 Hash Generator | Completed | [Skill-01-SHA256-Hash-Generator](./Skill-01-SHA256-Hash-Generator/) |
-| 02 | Coming Soon | Pending | — |
-| 03 | Coming Soon | Pending | — |
+| 02 | Block Validation & Hash Linking | Completed | [Skill-02-Block-Validation](./Skill-02-Block-Validation/) |
+| 03 | Merkle Tree for Transactions | Completed | [Skill-03-Merkle-Tree-Generator](./Skill-03-Merkle-Tree-Generator/) |
 | 04 | Coming Soon | Pending | — |
 | 05 | Coming Soon | Pending | — |
 | 06 | Coming Soon | Pending | — |

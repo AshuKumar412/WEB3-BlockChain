@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blockchain Block Validation</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #ffffff;
+    color: #24292f;
+    min-height: 100vh;
+}
+
+header {
+    height: 60px;
+    padding: 0 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.logo {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.logo span {
+    color: #2563eb;
+}
+
+.badge-header {
+    font-size: 12px;
+    color: #656d76;
+    background: #f6f8fa;
+    border: 1px solid #d0d7de;
+    border-radius: 999px;
+    padding: 4px 10px;
+}
+
+main {
+    max-width: 1080px;
+    margin: 48px auto 70px;
+    padding: 0 24px;
+}
+
+h1 {
+    font-size: 30px;
+    letter-spacing: -0.6px;
+    margin-bottom: 8px;
+}
+
+.description {
+    color: #656d76;
+    font-size: 14px;
+    margin-bottom: 24px;
+    line-height: 1.5;
+}
+
+.top-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.status-banner {
+    padding: 14px 18px;
+    border-radius: 8px;
+    border: 1px solid #aceebb;
+    background: #dafbe1;
+    color: #1a7f37;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.status-banner.invalid {
+    border-color: #ff818266;
+    background: #ffebe9;
+    color: #cf222e;
+}
+
+.add-panel {
+    background: #f6f8fa;
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 26px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.add-panel input {
+    flex: 1;
+    min-width: 220px;
+    padding: 10px 12px;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #ffffff;
+    outline: none;
+}
+
+.add-panel input:focus {
+    border-color: #0969da;
+    box-shadow: 0 0 0 2px #0969da20;
+}
+
+button {
+    padding: 9px 15px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.primary {
+    background: #0969da;
+    border: 1px solid #0969da;
+    color: #ffffff;
+}
+
+.primary:hover {
+    background: #0756b9;
+}
+
+.secondary {
+    background: #ffffff;
+    border: 1px solid #d0d7de;
+    color: #24292f;
+}
+
+.secondary:hover {
+    background: #eaeef2;
+}
+
+.danger-btn {
+    background: #fff5f5;
+    border: 1px solid #ff818266;
+    color: #cf222e;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.danger-btn:hover {
+    background: #ffebe9;
+}
+
+.small-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.chain-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.link-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1a7f37;
+}
+
+.link-connector.broken {
+    color: #cf222e;
+}
+
+.link-line {
+    width: 2px;
+    height: 18px;
+    background: #1a7f37;
+}
+
+.link-connector.broken .link-line {
+    background: #cf222e;
+}
+
+.block-card {
+    background: #ffffff;
+    border: 1.5px solid #aceebb;
+    border-radius: 8px;
+    padding: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.block-card.invalid {
+    border-color: #cf222e;
+    background: #fffafa;
+}
+
+.block-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.block-title {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #dafbe1;
+    color: #1a7f37;
+    border: 1px solid #aceebb;
+}
+
+.pill.invalid {
+    background: #ffebe9;
+    color: #cf222e;
+    border-color: #ff818266;
+}
+
+.block-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.field-grid {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 10px 14px;
+    align-items: center;
+    font-size: 13px;
+}
+
+.field-label {
+    font-weight: 600;
+    color: #57606a;
+}
+
+.field-input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    color: #24292f;
+    background: #f6f8fa;
+    outline: none;
+}
+
+.field-input.editable {
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.field-input.editable-mono {
+    background: #ffffff;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+}
+
+.field-input:focus {
+    border-color: #0969da;
+    box-shadow: 0 0 0 2px #0969da20;
+}
+
+.error-list {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #ffebe9;
+    border: 1px solid #ff818266;
+    color: #cf222e;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+footer {
+    text-align: center;
+    color: #8c959f;
+    font-size: 12px;
+    padding: 25px;
+    margin-top: 60px;
+    border-top: 1px solid #e5e7eb;
+}
+
+@media (max-width: 680px) {
+    .top-bar {
+        grid-template-columns: 1fr;
+    }
+
+    .field-grid {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Block<span>Validation</span></div>
+    <div class="badge-header">Skill 02 · Hash Linking</div>
+</header>
+
+<main>
+    <h1>Blockchain Block Validation</h1>
+    <p class="description">
+        Each new block stores the SHA-256 hash of the previous block. Add blocks below or edit any block's data or <code>previousHash</code> to see how validation detects broken links and tampering.
+    </p>
+
+    <div class="top-bar">
+        <div class="status-banner" id="statusBanner">
+            <span id="statusText">Chain Valid</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="secondary" id="validateBtn" type="button">Validate Chain</button>
+            <button class="secondary" id="resetBtn" type="button">Reset Chain</button>
+        </div>
+    </div>
+
+    <div class="add-panel">
+        <input id="newBlockData" type="text" placeholder="Enter data for the next block (e.g. Alice pays Bob 5 BTC)..." />
+        <button class="primary" id="addBlockBtn" type="button">+ Add Block</button>
+    </div>
+
+    <div class="chain-container" id="chainContainer"></div>
+</main>
+
+<footer>
+    Blockchain Block Validation · Pure JavaScript SHA-256 · All processing happens locally
+</footer>
+
+<script>
+// SHA-256 IMPLEMENTATION (FIPS 180-4)
+
+const K = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,
+    0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,
+    0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,
+    0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,
+    0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,
+    0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,
+    0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,
+    0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,
+    0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+
+const INITIAL = [
+    0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+    0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+];
+
+function rotr(x, n) {
+    return (x >>> n) | (x << (32 - n));
+}
+
+function ch(x, y, z) {
+    return (x & y) ^ (~x & z);
+}
+
+function maj(x, y, z) {
+    return (x & y) ^ (x & z) ^ (y & z);
+}
+
+function big0(x) {
+    return rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22);
+}
+
+function big1(x) {
+    return rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25);
+}
+
+function small0(x) {
+    return rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
+}
+
+function small1(x) {
+    return rotr(x, 17) ^ rotr(x, 19) ^ (x >>> 10);
+}
+
+function sha256(input) {
+    const bytes = new TextEncoder().encode(input);
+    const bitLength = BigInt(bytes.length) * 8n;
+    const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
+    const data = new Uint8Array(paddedLength);
+
+    data.set(bytes);
+    data[bytes.length] = 0x80;
+
+    for (let i = 0; i < 8; i++) {
+        data[paddedLength - 1 - i] = Number((bitLength >> BigInt(i * 8)) & 255n);
+    }
+
+    const H = new Uint32Array(INITIAL);
+
+    for (let offset = 0; offset < paddedLength; offset += 64) {
+        const W = new Uint32Array(64);
+
+        for (let i = 0; i < 16; i++) {
+            const j = offset + i * 4;
+            W[i] = (
+                (data[j] << 24) |
+                (data[j + 1] << 16) |
+                (data[j + 2] << 8) |
+                data[j + 3]
+            ) >>> 0;
+        }
+
+        for (let i = 16; i < 64; i++) {
+            W[i] = (small1(W[i - 2]) + W[i - 7] + small0(W[i - 15]) + W[i - 16]) >>> 0;
+        }
+
+        let [a, b, c, d, e, f, g, h] = H;
+
+        for (let i = 0; i < 64; i++) {
+            const t1 = (h + big1(e) + ch(e, f, g) + K[i] + W[i]) >>> 0;
+            const t2 = (big0(a) + maj(a, b, c)) >>> 0;
+
+            h = g;
+            g = f;
+            f = e;
+            e = (d + t1) >>> 0;
+            d = c;
+            c = b;
+            b = a;
+            a = (t1 + t2) >>> 0;
+        }
+
+        H[0] = (H[0] + a) >>> 0;
+        H[1] = (H[1] + b) >>> 0;
+        H[2] = (H[2] + c) >>> 0;
+        H[3] = (H[3] + d) >>> 0;
+        H[4] = (H[4] + e) >>> 0;
+        H[5] = (H[5] + f) >>> 0;
+        H[6] = (H[6] + g) >>> 0;
+        H[7] = (H[7] + h) >>> 0;
+    }
+
+    return Array.from(H, x => x.toString(16).padStart(8, '0')).join('');
+}
+
+// BLOCK & CHAIN VALIDATION LOGIC
+
+const GENESIS_PREV_HASH = '0'.repeat(64);
+
+function calculateBlockHash(block) {
+    const payload = `${block.index}|${block.timestamp}|${block.data}|${block.previousHash}|${block.nonce}`;
+    return sha256(payload);
+}
+
+function createBlock(index, data, previousHash, timestamp = new Date().toISOString(), nonce = 0) {
+    const block = {
+        index,
+        timestamp,
+        data,
+        previousHash,
+        nonce,
+        hash: ''
+    };
+    block.hash = calculateBlockHash(block);
+    return block;
+}
+
+function createGenesisBlock(timestamp = '2026-01-01T00:00:00.000Z') {
+    return createBlock(0, 'Genesis Block', GENESIS_PREV_HASH, timestamp, 0);
+}
+
+function addNewBlock(chain, data, timestamp = new Date().toISOString()) {
+    const previousBlock = chain[chain.length - 1];
+    const newBlock = createBlock(
+        previousBlock.index + 1,
+        data,
+        previousBlock.hash,
+        timestamp,
+        0
+    );
+    chain.push(newBlock);
+    return newBlock;
+}
+
+function validateBlock(currentBlock, previousBlock) {
+    const errors = [];
+    let linkValid = true;
+    let hashValid = true;
+
+    if (!previousBlock) {
+        if (currentBlock.index !== 0) {
+            errors.push(`Genesis block index must be 0 (found ${currentBlock.index}).`);
+        }
+        if (currentBlock.previousHash !== GENESIS_PREV_HASH) {
+            linkValid = false;
+            errors.push('Genesis block previousHash must be 64 zeros.');
+        }
+    } else {
+        if (currentBlock.index !== previousBlock.index + 1) {
+            errors.push(`Expected index ${previousBlock.index + 1}, found ${currentBlock.index}.`);
+        }
+        if (currentBlock.previousHash !== previousBlock.hash) {
+            linkValid = false;
+            errors.push(
+                `Previous hash mismatch: block references ${currentBlock.previousHash.slice(0, 12)}..., ` +
+                `but Block #${previousBlock.index} hash is ${previousBlock.hash.slice(0, 12)}...`
+            );
+        }
+    }
+
+    const expectedHash = calculateBlockHash(currentBlock);
+    if (currentBlock.hash !== expectedHash) {
+        hashValid = false;
+        errors.push(
+            `Block hash mismatch: stored hash does not match recalculated SHA-256 (${expectedHash.slice(0, 12)}...).`
+        );
+    }
+
+    return {
+        index: currentBlock.index,
+        valid: errors.length === 0,
+        linkValid,
+        hashValid,
+        errors
+    };
+}
+
+function validateChain(chain) {
+    if (!Array.isArray(chain) || chain.length === 0) {
+        return { valid: false, results: [], firstInvalidIndex: 0 };
+    }
+
+    const results = [];
+    let firstInvalidIndex = -1;
+
+    for (let i = 0; i < chain.length; i++) {
+        const prev = i === 0 ? null : chain[i - 1];
+        const res = validateBlock(chain[i], prev);
+        results.push(res);
+        if (!res.valid && firstInvalidIndex === -1) {
+            firstInvalidIndex = i;
+        }
+    }
+
+    return {
+        valid: firstInvalidIndex === -1,
+        results,
+        firstInvalidIndex
+    };
+}
+
+// UI STATE & RENDERING
+
+let blockchain = [];
+
+const statusBannerEl = document.getElementById('statusBanner');
+const statusTextEl = document.getElementById('statusText');
+const chainContainerEl = document.getElementById('chainContainer');
+const newBlockDataEl = document.getElementById('newBlockData');
+
+function initSampleChain() {
+    blockchain = [createGenesisBlock()];
+    addNewBlock(blockchain, 'Alice -> Bob: 5 BTC', '2026-01-01T00:05:00.000Z');
+    addNewBlock(blockchain, 'Bob -> Charlie: 2 BTC', '2026-01-01T00:10:00.000Z');
+    renderChain();
+}
+
+function renderChain() {
+    const validation = validateChain(blockchain);
+
+    statusBannerEl.classList.toggle('invalid', !validation.valid);
+    if (validation.valid) {
+        statusTextEl.textContent = `Chain Valid — All ${blockchain.length} blocks are properly linked and verified.`;
+    } else {
+        statusTextEl.textContent = `Chain Invalid — Integrity or link failure detected starting at Block #${validation.firstInvalidIndex}.`;
+    }
+
+    chainContainerEl.innerHTML = '';
+
+    blockchain.forEach((block, i) => {
+        const blockRes = validation.results[i];
+
+        if (i > 0) {
+            const connector = document.createElement('div');
+            connector.className = `link-connector ${blockRes.linkValid ? '' : 'broken'}`;
+            connector.innerHTML = `
+                <div class="link-line"></div>
+                <span>${blockRes.linkValid
+                    ? `previousHash matches Block #${i - 1} hash`
+                    : `BROKEN LINK: previousHash does not match Block #${i - 1} hash`}</span>
+            `;
+            chainContainerEl.appendChild(connector);
+        }
+
+        const card = document.createElement('div');
+        card.className = `block-card ${blockRes.valid ? '' : 'invalid'}`;
+
+        const header = document.createElement('div');
+        header.className = 'block-header';
+
+        const title = document.createElement('div');
+        title.className = 'block-title';
+        title.innerHTML = `
+            <span>${i === 0 ? 'Block #0 (Genesis)' : `Block #${block.index}`}</span>
+            <span class="pill ${blockRes.valid ? '' : 'invalid'}">${blockRes.valid ? 'VALID' : 'INVALID'}</span>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'block-actions';
+
+        const recalcBtn = document.createElement('button');
+        recalcBtn.type = 'button';
+        recalcBtn.className = 'secondary small-btn';
+        recalcBtn.textContent = 'Recalculate Hash';
+        recalcBtn.addEventListener('click', () => {
+            block.hash = calculateBlockHash(block);
+            renderChain();
+        });
+
+        const tamperBtn = document.createElement('button');
+        tamperBtn.type = 'button';
+        tamperBtn.className = 'danger-btn';
+        tamperBtn.textContent = 'Tamper Data';
+        tamperBtn.addEventListener('click', () => {
+            block.data = `${block.data} [TAMPERED]`;
+            renderChain();
+        });
+
+        actions.append(recalcBtn, tamperBtn);
+        header.append(title, actions);
+
+        const grid = document.createElement('div');
+        grid.className = 'field-grid';
+
+        // Data field (editable)
+        const dataLabel = document.createElement('div');
+        dataLabel.className = 'field-label';
+        dataLabel.textContent = 'Data';
+        const dataInput = document.createElement('input');
+        dataInput.type = 'text';
+        dataInput.className = 'field-input editable';
+        dataInput.value = block.data;
+        dataInput.addEventListener('input', (e) => {
+            block.data = e.target.value;
+            renderStatusOnly();
+        });
+        dataInput.addEventListener('change', () => renderChain());
+
+        // Timestamp field (readonly)
+        const tsLabel = document.createElement('div');
+        tsLabel.className = 'field-label';
+        tsLabel.textContent = 'Timestamp';
+        const tsInput = document.createElement('input');
+        tsInput.type = 'text';
+        tsInput.className = 'field-input';
+        tsInput.readOnly = true;
+        tsInput.value = block.timestamp;
+
+        // Previous Hash field (editable to test broken link)
+        const prevLabel = document.createElement('div');
+        prevLabel.className = 'field-label';
+        prevLabel.textContent = 'Previous Hash';
+        const prevInput = document.createElement('input');
+        prevInput.type = 'text';
+        prevInput.className = 'field-input editable-mono';
+        prevInput.value = block.previousHash;
+        prevInput.addEventListener('change', (e) => {
+            block.previousHash = e.target.value.trim();
+            renderChain();
+        });
+
+        // Hash field (readonly)
+        const hashLabel = document.createElement('div');
+        hashLabel.className = 'field-label';
+        hashLabel.textContent = 'Block Hash';
+        const hashInput = document.createElement('input');
+        hashInput.type = 'text';
+        hashInput.className = 'field-input';
+        hashInput.readOnly = true;
+        hashInput.value = block.hash;
+
+        grid.append(
+            dataLabel, dataInput,
+            tsLabel, tsInput,
+            prevLabel, prevInput,
+            hashLabel, hashInput
+        );
+
+        card.append(header, grid);
+
+        if (!blockRes.valid) {
+            const errBox = document.createElement('div');
+            errBox.className = 'error-list';
+            errBox.innerHTML = blockRes.errors.map(e => `• ${escapeHtml(e)}`).join('<br>');
+            card.appendChild(errBox);
+        }
+
+        chainContainerEl.appendChild(card);
+    });
+}
+
+function renderStatusOnly() {
+    const validation = validateChain(blockchain);
+    statusBannerEl.classList.toggle('invalid', !validation.valid);
+    if (validation.valid) {
+        statusTextEl.textContent = `Chain Valid — All ${blockchain.length} blocks are properly linked and verified.`;
+    } else {
+        statusTextEl.textContent = `Chain Invalid — Integrity or link failure detected starting at Block #${validation.firstInvalidIndex}.`;
+    }
+}
+
+function escapeHtml(str) {
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+document.getElementById('addBlockBtn').addEventListener('click', () => {
+    const data = newBlockDataEl.value.trim();
+    if (!data) {
+        newBlockDataEl.focus();
+        return;
+    }
+    addNewBlock(blockchain, data);
+    newBlockDataEl.value = '';
+    renderChain();
+});
+
+document.getElementById('validateBtn').addEventListener('click', renderChain);
+document.getElementById('resetBtn').addEventListener('click', initSampleChain);
+
+initSampleChain();
+</script>
+
+</body>
+</html>
